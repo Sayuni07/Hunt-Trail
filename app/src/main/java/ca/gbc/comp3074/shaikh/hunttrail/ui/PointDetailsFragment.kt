@@ -80,6 +80,16 @@ class PointDetailsFragment : Fragment(R.layout.fragment_point_details) {
             startActivity(Intent.createChooser(email, "Share point by email"))
         }
 
+        // Share on Facebook / X (bonus FR14, FR15)
+        view.findViewById<MaterialButton>(R.id.btnFacebook).setOnClickListener {
+            val p = current?.point ?: return@setOnClickListener
+            MapsIntents.shareOnFacebook(requireContext(), p.address)
+        }
+        view.findViewById<MaterialButton>(R.id.btnX).setOnClickListener {
+            val p = current?.point ?: return@setOnClickListener
+            MapsIntents.shareOnX(requireContext(), "HuntTrail challenge at ${p.name}: ${p.task}", p.address)
+        }
+
         // Edit: open Add/Edit with this point's id
         view.findViewById<MaterialButton>(R.id.btnEdit).setOnClickListener {
             val item = current ?: return@setOnClickListener
