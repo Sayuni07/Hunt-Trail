@@ -20,6 +20,10 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.launch
+import android.util.Patterns
+import androidx.appcompat.app.AlertDialog
+import androidx.core.widget.doAfterTextChanged
+import com.google.android.material.textfield.TextInputLayout
 
 // Team Contacts: add, view, edit, remove and contact members (FR10)
 class TeamContactsFragment : Fragment(R.layout.fragment_team_contacts) {
@@ -71,6 +75,9 @@ class TeamContactsFragment : Fragment(R.layout.fragment_team_contacts) {
     // existing == null -> Add, otherwise Edit (with a Delete option)
     private fun showContactDialog(existing: TeamContact?) {
         val dialogView = layoutInflater.inflate(R.layout.dialog_contact, null)
+        val tilName = dialogView.findViewById<TextInputLayout>(R.id.tilContactName)
+        val tilPhone = dialogView.findViewById<TextInputLayout>(R.id.tilContactPhone)
+        val tilEmail = dialogView.findViewById<TextInputLayout>(R.id.tilContactEmail)
         val etName = dialogView.findViewById<TextInputEditText>(R.id.etContactName)
         val etPhone = dialogView.findViewById<TextInputEditText>(R.id.etContactPhone)
         val etEmail = dialogView.findViewById<TextInputEditText>(R.id.etContactEmail)
@@ -81,31 +88,62 @@ class TeamContactsFragment : Fragment(R.layout.fragment_team_contacts) {
             etEmail.setText(existing.email)
         }
 
+        // Clear the red error as soon as the user starts fixing the field
+        etName.doAfterTextChanged { tilName.error = null }
+        etPhone.doAfterTextChanged { tilPhone.error = null }
+        etEmail.doAfterTextChanged { tilEmail.error = null }
+
         val builder = MaterialAlertDialogBuilder(requireContext())
             .setTitle(if (existing == null) "Add contact" else "Edit contact")
             .setView(dialogView)
             .setNegativeButton("Cancel", null)
-            .setPositiveButton("Save") { _, _ ->
-                val name = etName.text.toString().trim()
-                if (name.isEmpty()) {
-                    Toast.makeText(requireContext(), "Name is required", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                val contact = TeamContact(
-                    id = existing?.id ?: 0,      // 0 = insert, otherwise update
-                    name = name,
-                    phone = etPhone.text.toString().trim(),
-                    email = etEmail.text.toString().trim()
-                )
-                viewLifecycleOwner.lifecycleScope.launch { repo.saveContact(contact) }
-            }
+            .setPositiveButton("Save", null)   // click is set below so the dialog stays open on errors
 
         if (existing != null) {
             builder.setNeutralButton("Delete") { _, _ ->
                 viewLifecycleOwner.lifecycleScope.launch { repo.deleteContact(existing) }
             }
         }
-        builder.show()
+
+        val dialog = builder.show()
+
+        // Replace the default Save click: only close the dialog when every field is valid
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val name = etName.text.toString().trim()
+            val phone = etPhone.text.toString().trim()
+            val email = etEmail.text.toString().trim()
+
+            var valid = true
+
+            if (name.isEmpty()) {
+                tilName.error = "Name is required"
+                valid = false
+            }
+
+            // Count only the digits, so "(416) 555-1234" is accepted
+            val digits = phone.count { it.isDigit() }
+            if (digits < MIN_PHONE_DIGITS) {
+                tilPhone.error = "Phone number is too short (at least $MIN_PHONE_DIGITS digits)"
+                valid = false
+            }
+
+            // Android's built-in email pattern, e.g. name@example.com
+            if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                tilEmail.error = "Enter a valid email, e.g. name@example.com"
+                valid = false
+            }
+
+            if (!valid) return@setOnClickListener   // keep the dialog open so the user can fix it
+
+            val contact = TeamContact(
+                id = existing?.id ?: 0,      // 0 = insert, otherwise update
+                name = name,
+                phone = phone,
+                email = email
+            )
+            viewLifecycleOwner.lifecycleScope.launch { repo.saveContact(contact) }
+            dialog.dismiss()
+        }
     }
 
     // Start an implicit intent without crashing if no app can handle it
@@ -115,5 +153,9 @@ class TeamContactsFragment : Fragment(R.layout.fragment_team_contacts) {
         } catch (e: ActivityNotFoundException) {
             Toast.makeText(requireContext(), "No app found for this action", Toast.LENGTH_SHORT).show()
         }
+    }
+    companion object {
+        // 10 digits = a Canadian/US number like 416-555-1234
+        private const val MIN_PHONE_DIGITS = 10
     }
 }

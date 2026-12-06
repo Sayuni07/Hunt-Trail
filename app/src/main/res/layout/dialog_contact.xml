@@ -12,7 +12,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="0dp"
-        android:hint="Name">
+        android:hint="Name"
+        android:id="@+id/tilContactName">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etContactName"
@@ -26,7 +27,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:hint="Phone">
+        android:hint="Phone"
+        android:id="@+id/tilContactPhone">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etContactPhone"
@@ -40,7 +42,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:hint="Email">
+        android:hint="Email"
+        android:id="@+id/tilContactEmail">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etContactEmail"
