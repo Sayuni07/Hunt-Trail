@@ -76,7 +76,7 @@ The key is **not** stored in GitHub. You need to add it to `local.properties` yo
 2. Open `local.properties` in the **root** of the project (the same folder as `settings.gradle.kts`). Android Studio creates this file when the project first syncs.
 3. Add this line at the bottom, replacing the text with your key:
    ```properties
-   MAPS_API_KEY=your_api_key_here
+   MAPS_API_KEY=AIzaSyDNBfFtmws_MO5MIjL5D8jA2n6o0ap_Cdc
    ```
 4. Click **Sync Project with Gradle Files**.
 
